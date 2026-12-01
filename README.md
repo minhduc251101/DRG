@@ -5,8 +5,8 @@
     <a href="#run-on-a-rosbag-ros-noetic"><img src="https://img.shields.io/badge/ROS-Noetic-22314E?logo=ros" /></a>
     <a href="#installation"><img src="https://img.shields.io/badge/Linux-Ubuntu%2020.04-FCC624?logo=linux&logoColor=black" /></a>
     <!-- <a href="#citation"><img src="https://img.shields.io/badge/ACRA-2026-b33737" /></a> -->
-    [![ACRA 2026](https://img.shields.io/badge/ACRA-2026-b33737)](https://ssl.linklings.net/conferences/acra/acra2026_proceedings/views/includes/files/pap178s2.pdf)
-    [![Cite](https://img.shields.io/badge/Cite-BibTeX-blue)](#citation)
+    <a href="https://ssl.linklings.net/conferences/acra/acra2026_proceedings/views/includes/files/pap178s2.pdf"><img src="https://img.shields.io/badge/ACRA-2026-b33737" alt="ACRA 2026 paper" /></a>
+    <a href="#citation"><img src="https://img.shields.io/badge/Cite-BibTeX-blue" alt="Cite" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" /></a>
   <br />
   <br />
