@@ -40,8 +40,14 @@ sys.path.insert(0, os.path.join(REPO, "src"))
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
-from drg.evaluation import (GroundTruth, chain_poses, chain_stamps, read_relative_poses,  # noqa: E402
-                            scored_chains, tum_line)
+from drg.evaluation import (  # noqa: E402
+    GroundTruth,
+    chain_poses,
+    chain_stamps,
+    read_relative_poses,
+    scored_chains,
+    tum_line,
+)
 
 SEQUENCES = ("cp", "garden", "nyl", "loop1", "loop2", "loop3", "garden_every_scan")
 
@@ -109,8 +115,8 @@ def export_sequence(seq, relative_poses_path, gt, out_dir, segmented=False):
               stamps, poses)
     write_tum(os.path.join(out_dir, "stamp_gt_traj.txt"),
               [f"NTU4DRadLM {seq} ground truth (gt_odom.txt) interpolated at the radar stamps (linear / SLERP);",
-               f"{info['without_gt']} of {len(stamps)} stamps have no ground-truth sample within {gt.max_gap} s "
-               "and are left out"],
+               (f"{info['without_gt']} of {len(stamps)} stamps have no ground-truth sample within {gt.max_gap} s "
+                "and are left out")],
               gt_stamps, gt_poses)
     if segmented:
         pieces, _ = scored_chains(chains, gt)

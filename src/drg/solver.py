@@ -11,7 +11,6 @@ The trial with the most inliers (ties: lowest weighted RMSE) wins. Implausible h
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 import open3d as o3d
@@ -24,6 +23,8 @@ reg = o3d.pipelines.registration
 
 @dataclass
 class GeometricEstimate:
+    """Best geometric rigid transform from RANSAC + truncated-Cauchy IRLS."""
+
     T: np.ndarray          # 4x4, maps source points into the target frame
     n_inliers: int         # correspondences with residual < inlier_distance
     rmse: float            # weighted RMSE over those inliers
@@ -42,7 +43,7 @@ def weighted_svd(A: np.ndarray, B: np.ndarray, w: np.ndarray) -> np.ndarray:
     w = w / np.sum(w)
     a_mean = (A * w).sum(axis=1, keepdims=True)
     b_mean = (B * w).sum(axis=1, keepdims=True)
-    H = (A - a_mean) @ np.diag(w) @ (B - b_mean).T
+    H = ((A - a_mean) * w) @ (B - b_mean).T
     U, _, Vt = np.linalg.svd(H)
     V = Vt.T
     R = V @ np.diag([1, 1, np.linalg.det(V) * np.linalg.det(U.T)]) @ U.T
@@ -88,12 +89,16 @@ def score(T: np.ndarray, A: np.ndarray, B: np.ndarray, w: np.ndarray, p: DRGPara
 
 
 def ransac_cauchy(source_xyz: np.ndarray, target_xyz: np.ndarray, i: np.ndarray, j: np.ndarray,
-                  w: np.ndarray, p: DRGParams) -> Optional[GeometricEstimate]:
+                  w: np.ndarray, p: DRGParams,
+                  source_pcd: o3d.geometry.PointCloud | None = None,
+                  target_pcd: o3d.geometry.PointCloud | None = None) -> GeometricEstimate | None:
     """Best of `ransac_trials` RANSAC + IRLS runs, or None if every hypothesis was rejected."""
     if len(i) < 3:
         return None
-    source_pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(source_xyz))
-    target_pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(target_xyz))
+    if source_pcd is None:
+        source_pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(source_xyz))
+    if target_pcd is None:
+        target_pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(target_xyz))
     correspondences = o3d.utility.Vector2iVector(np.c_[i, j].astype(np.int32))
     A, B = source_xyz[i], target_xyz[j]
 

@@ -27,7 +27,8 @@ def read_dump(dump):
         path = os.path.join(dump, name, "data")
         if not os.path.isfile(path):
             continue
-        lines = [line.split() for line in open(path)]
+        with open(path, encoding="utf-8") as f:
+            lines = [line.split() for line in f]
         stamp, mats = None, {}
         for i, p in enumerate(lines):
             if p and p[0] == "stamp":

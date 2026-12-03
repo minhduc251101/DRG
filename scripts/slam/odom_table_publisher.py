@@ -15,12 +15,13 @@ count is reported at shutdown rather than silently ignored.
 
 usage: python3 scripts/slam/odom_table_publisher.py _table:=<file> [_tol:=0.001]
 """
-import rospy, numpy as np
+import numpy as np
+import rospy
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2
 
 
-class TableOdom(object):
+class TableOdom:
     def __init__(self):
         table = rospy.get_param("~table")
         self.tol = float(rospy.get_param("~tol", 0.001))

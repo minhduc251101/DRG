@@ -7,10 +7,16 @@ from scipy.spatial import cKDTree
 from .params import DRGParams
 
 
-def mutual_nearest_neighbours(source_desc: np.ndarray, target_desc: np.ndarray):
+def mutual_nearest_neighbours(source_desc: np.ndarray, target_desc: np.ndarray,
+                              source_tree: cKDTree | None = None,
+                              target_tree: cKDTree | None = None):
     """Pairs (i, j) where j is the nearest target of i AND i is the nearest source of j."""
-    source_to_target = cKDTree(target_desc).query(source_desc)[1]
-    target_to_source = cKDTree(source_desc).query(target_desc)[1]
+    if target_tree is None:
+        target_tree = cKDTree(target_desc)
+    if source_tree is None:
+        source_tree = cKDTree(source_desc)
+    source_to_target = target_tree.query(source_desc)[1]
+    target_to_source = source_tree.query(target_desc)[1]
     i = np.arange(len(source_desc))
     mutual = target_to_source[source_to_target] == i
     return i[mutual], source_to_target[mutual]

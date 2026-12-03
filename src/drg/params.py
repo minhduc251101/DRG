@@ -7,13 +7,15 @@ for how each one was chosen.
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import Any, Dict
+from typing import Any
 
 import yaml
 
 
 @dataclass(frozen=True)
 class DRGParams:
+    """Immutable parameter set for all six stages of DRG (paper defaults)."""
+
     # --- Stage 1: Soft-REVE ego-velocity (Sec. 3.2, Alg. 1 lines 2-4) -------------------------
     min_range: float = 0.25            # m    returns used by DRG must lie in [min_range, max_range]
     max_range: float = 100.0           # m
@@ -57,7 +59,13 @@ class DRGParams:
     sigma_g: float = 0.03              # m    geometric translation accuracy (nominal, tuning sets)
 
     @classmethod
-    def from_dict(cls, values: Dict[str, Any]) -> "DRGParams":
+    def fast(cls) -> DRGParams:
+        """Fast preset with ransac_trials=1 (~13x faster, agrees to ~1.8e-7 m on windowed sets)."""
+        return cls(ransac_trials=1)
+
+    @classmethod
+    def from_dict(cls, values: dict[str, Any]) -> DRGParams:
+        """Construct DRGParams from a dict, rejecting unknown parameter names."""
         known = {f.name for f in fields(cls)}
         unknown = set(values) - known
         if unknown:
@@ -65,6 +73,7 @@ class DRGParams:
         return cls(**values)
 
     @classmethod
-    def from_yaml(cls, path: str) -> "DRGParams":
-        with open(path) as f:
+    def from_yaml(cls, path: str) -> DRGParams:
+        """Load DRGParams from the `drg:` mapping of a YAML file."""
+        with open(path, encoding="utf-8") as f:
             return cls.from_dict(yaml.safe_load(f).get("drg", {}))

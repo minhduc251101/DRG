@@ -12,8 +12,7 @@ one pair and the target of the next; this gives exactly the same result as prepa
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Optional
+from dataclasses import dataclass, field
 
 import numpy as np
 import open3d as o3d
@@ -38,10 +37,13 @@ class PreparedScan:
     weight: np.ndarray       # (K,)   Soft-REVE confidence w_k
     velocity: np.ndarray     # (3,)   ego-velocity [m/s]
     descriptor: np.ndarray   # (K, 37)
+    desc_tree: cKDTree | None = field(default=None, repr=False, compare=False)
+    pcd: o3d.geometry.PointCloud | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass
 class RegistrationResult:
+    """Output of registering one consecutive pair of 4D radar scans."""
     T: np.ndarray                   # 4x4 final estimate (identity if registration failed)
     success: bool
     t_geo: np.ndarray               # geometric translation before fusion
@@ -53,24 +55,29 @@ class RegistrationResult:
 
 
 class DRG:
+    """Doppler-RCS Gated scan-to-scan registration pipeline (Stages 1-6)."""
+
     def __init__(self, params: DRGParams, norm_stats: NormStats):
         self.p = params
         self.stats = norm_stats
 
-    def prepare(self, points: np.ndarray) -> Optional[PreparedScan]:
+    def prepare(self, points: np.ndarray) -> PreparedScan | None:
         """Stages 1-2: Soft-REVE ego-velocity, Doppler residuals, weights and 37-D descriptors."""
         kept, velocity, weight = soft_reve(points, self.p, self.p.seed)
         if len(kept) < MIN_POINTS:
             return None
         xyz = kept[:, :3].astype(np.float64)
+        xyz_tree = cKDTree(kept[:, :3])
         pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(xyz))
-        descriptor = hybrid_descriptor(kept, pcd, weight, self.stats, self.p)
+        descriptor = hybrid_descriptor(
+            kept, pcd, weight, self.stats, self.p, xyz_tree=xyz_tree, in_place_pcd=True
+        )
 
         # The gate attributes are looked up by position, as in the implementation used for the
         # paper: returns that share exactly the same position all take the RCS, residual and
         # weight of one of them. Only scans with duplicated positions are affected (e.g. the
         # first garden keyframes); keeping it makes the results match the paper bit for bit.
-        same_position = cKDTree(kept[:, :3]).query(xyz)[1]
+        same_position = xyz_tree.query(xyz)[1]
         residual = doppler_residual(kept, velocity)
         return PreparedScan(
             xyz=xyz,
@@ -79,21 +86,29 @@ class DRG:
             weight=weight[same_position],
             velocity=velocity,
             descriptor=descriptor,
+            desc_tree=cKDTree(descriptor),
+            pcd=pcd,
         )
 
-    def register(self, source: Optional[PreparedScan], target: Optional[PreparedScan],
+    def register(self, source: PreparedScan | None, target: PreparedScan | None,
                  dt: float) -> RegistrationResult:
         """Stages 3-6. `dt` = t_source - t_target in seconds."""
         if source is None or target is None:
             return self._failure(0, 0)
 
         # Stage 3: putative correspondences = mutual nearest neighbours in R^37.
-        i, j = mutual_nearest_neighbours(source.descriptor, target.descriptor)
+        i, j = mutual_nearest_neighbours(
+            source.descriptor, target.descriptor,
+            source_tree=source.desc_tree, target_tree=target.desc_tree,
+        )
         n_putative = len(i)
         # Stage 4: Doppler-RCS gate and correspondence weights w_ij.
         i, j, w = doppler_rcs_gate(i, j, source, target, self.p)
         # Stage 5: RANSAC + truncated-Cauchy IRLS -> R, t_geo.
-        geo = ransac_cauchy(source.xyz, target.xyz, i, j, w, self.p)
+        geo = ransac_cauchy(
+            source.xyz, target.xyz, i, j, w, self.p,
+            source_pcd=source.pcd, target_pcd=target.pcd,
+        )
         if geo is None:
             return self._failure(n_putative, len(i))
 

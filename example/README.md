@@ -17,12 +17,12 @@ about 7.6 m/s, and DRG's mean errors on it are 0.0440 m and 0.133°.
 
 ```bash
 # the notebook
-pip3 install -r ../requirements.txt notebook
-jupyter notebook example.ipynb
+uv sync --extra notebook
+uv run jupyter notebook example.ipynb
 
 # or, from the repository root, the same 30 pairs against the paper's estimates
-python3 scripts/reproduce_windowed_sets.py --datasets example/datasets.yaml --sets loop3_set4_5692
-python3 scripts/register_dump.py --dump example/data/loop3_set4 --stats config/norm_stats/loop3.yaml \
+uv run python scripts/reproduce_windowed_sets.py --datasets example/datasets.yaml --sets loop3_set4_5692
+uv run python scripts/register_dump.py --dump example/data/loop3_set4 --stats config/norm_stats/loop3.yaml \
     --gt example/data/loop3_gt_odom_excerpt.txt --out /tmp/drg_example
 ```
 

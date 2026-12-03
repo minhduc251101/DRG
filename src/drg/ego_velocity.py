@@ -30,8 +30,8 @@ def field_of_view_mask(points: np.ndarray, p: DRGParams) -> np.ndarray:
 
 def ransac_iterations(outlier_prob: float, success_prob: float, sample_size: int) -> int:
     """Number of RANSAC iterations that finds an all-inlier sample with probability success_prob."""
-    return int(math.ceil(math.log(1.0 - success_prob)
-                         / math.log(1.0 - (1.0 - outlier_prob) ** sample_size)))
+    return math.ceil(math.log(1.0 - success_prob)
+                     / math.log(1.0 - (1.0 - outlier_prob) ** sample_size))
 
 
 def soft_reve(points: np.ndarray, p: DRGParams, seed: int):

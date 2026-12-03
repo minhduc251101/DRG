@@ -62,8 +62,8 @@ class DRGOdometryNode:
         self.traj_file = self.rel_file = None
         if output_dir:
             os.makedirs(output_dir, exist_ok=True)
-            self.traj_file = open(os.path.join(output_dir, "stamp_est_traj.txt"), "w")
-            self.rel_file = open(os.path.join(output_dir, "relative_poses.txt"), "w")
+            self.traj_file = open(os.path.join(output_dir, "stamp_est_traj.txt"), "w", encoding="utf-8")  # noqa: SIM115
+            self.rel_file = open(os.path.join(output_dir, "relative_poses.txt"), "w", encoding="utf-8")  # noqa: SIM115
             rospy.on_shutdown(self.close_files)
 
         # Publishers first, subscriber last
@@ -132,7 +132,8 @@ class DRGOdometryNode:
 
         self.path.header.stamp = ros_stamp
         self.path.poses.append(pose)
-        self.path_pub.publish(self.path)
+        if self.path_pub.get_num_connections() > 0:
+            self.path_pub.publish(self.path)
 
         if self.publish_tf:
             tf = TransformStamped()

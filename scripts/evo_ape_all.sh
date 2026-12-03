@@ -2,8 +2,8 @@
 # Score every released trajectory against the ground truth with evo_ape -va (SE(3) Umeyama alignment)
 # and save evo's results (.zip), plot (.pdf) and printed output (.txt) next to it.
 #
-#   bash scripts/evo_ape_all.sh                 # needs evo (pip install evo); run anywhere
-#   bash scripts/evo_ape_all.sh trajectories    # or slam_backend: only that folder
+#   uv run bash scripts/evo_ape_all.sh          # uses evo from the uv environment; run anywhere
+#   uv run bash scripts/evo_ape_all.sh trajectories    # or slam_backend: only that folder
 #
 # For each folder it runs, e.g. in results/trajectories/loop1:
 #   evo_ape tum stamp_gt_traj.txt stamp_est_traj.txt -va --save_results evo_ape.zip --save_plot evo_ape.pdf --plot_mode xy

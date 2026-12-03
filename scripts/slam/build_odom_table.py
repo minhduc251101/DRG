@@ -34,8 +34,9 @@ def main():
 
     def line(t, P, v):
         q = Rotation.from_matrix(P[:3, :3]).as_quat()
-        return "%.9f %.6f %.6f %.6f %.9f %.9f %.9f %.9f %.6f %.6f %.6f 0" % (
-            t, P[0, 3], P[1, 3], P[2, 3], q[0], q[1], q[2], q[3], v[0], v[1], v[2])
+        return (f"{t:.9f} {P[0, 3]:.6f} {P[1, 3]:.6f} {P[2, 3]:.6f} "
+                f"{q[0]:.9f} {q[1]:.9f} {q[2]:.9f} {q[3]:.9f} "
+                f"{v[0]:.6f} {v[1]:.6f} {v[2]:.6f} 0")
 
     P, v = np.eye(4), np.zeros(3)
     lines = [line(rows[0, 0], P, v)]

@@ -33,13 +33,16 @@ def main():
     ap.add_argument("--params", default=os.path.join(REPO, "config", "4dradarslam", "backend_params.yaml"))
     args = ap.parse_args()
 
-    text = re.sub(r"<!--.*?-->", "", open(args.launch).read(), flags=re.S)
+    with open(args.launch, encoding="utf-8") as f:
+        text = re.sub(r"<!--.*?-->", "", f.read(), flags=re.DOTALL)
     root = ET.fromstring(text)
     launch_args = {a.get("name"): a.get("default") for a in root.iter("arg") if a.get("default") is not None}
-    resolve = lambda v: re.sub(r"\$\(arg ([^)]+)\)", lambda m: launch_args.get(m.group(1), "?"), v or "")
+    def resolve(val):
+        return re.sub(r"\$\(arg ([^)]+)\)", lambda m: launch_args.get(m.group(1), "?"), val or "")
     nodes = {resolve(n.get("name")): {p.get("name"): resolve(p.get("value")) for p in n.findall("param")}
              for n in root.iter("node")}
-    want = yaml.safe_load(open(args.params))
+    with open(args.params, encoding="utf-8") as f:
+        want = yaml.safe_load(f)
     problems = []
     if "scan_matching_odometry_nodelet" in nodes:
         problems.append("scan_matching_odometry_nodelet is active: remove its node block (DRG provides /odom)")

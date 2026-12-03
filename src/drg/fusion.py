@@ -27,4 +27,5 @@ def fusion_weight(dt: float, p: DRGParams) -> float:
 
 
 def fuse(t_geo: np.ndarray, t_dop: np.ndarray, weight: float) -> np.ndarray:
+    """Convex combination of Doppler and geometric translations (Eq. 8)."""
     return weight * t_dop + (1.0 - weight) * t_geo

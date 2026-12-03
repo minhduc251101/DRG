@@ -2,15 +2,15 @@
 from __future__ import annotations
 
 import time
-from typing import Iterator, List, Optional, Tuple
+from collections.abc import Iterator
 
 from .evaluation import GroundTruth, pose_error
 from .io import DumpSequence
 from .registration import DRG
 
 
-def register_pairs(drg: DRG, seq: DumpSequence, pairs: List[Tuple[int, int]],
-                   gt: Optional[GroundTruth] = None) -> Iterator[dict]:
+def register_pairs(drg: DRG, seq: DumpSequence, pairs: list[tuple[int, int]],
+                   gt: GroundTruth | None = None) -> Iterator[dict]:
     """Yield one record per pair (target k, source k+1); TE / RE are added when GT is available."""
     previous = (None, None)              # the source of one pair is the target of the next
     for k_t, k_s in pairs:

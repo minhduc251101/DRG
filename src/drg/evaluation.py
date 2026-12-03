@@ -7,13 +7,12 @@ position, SLERP in rotation. A frame is scored only if a ground-truth sample lie
 """
 from __future__ import annotations
 
-from typing import Optional
-
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
 
 def pose_matrix(xyz, quat_xyzw) -> np.ndarray:
+    """Build a 4x4 SE(3) pose matrix from translation `xyz` and quaternion `(qx, qy, qz, qw)`."""
     T = np.eye(4)
     T[:3, 3] = xyz
     T[:3, :3] = Rotation.from_quat(quat_xyzw).as_matrix()
@@ -27,6 +26,8 @@ def load_tum(path: str):
 
 
 class GroundTruth:
+    """Interpolated TUM ground-truth trajectory (linear in translation, SLERP in rotation)."""
+
     def __init__(self, path: str, max_gap: float = 0.1):
         stamps, poses = load_tum(path)
         stamps, first = np.unique(stamps, return_index=True)   # strictly increasing for SLERP
@@ -35,7 +36,7 @@ class GroundTruth:
         self.xyz = poses[:, :3, 3]
         self.slerp = Slerp(stamps, Rotation.from_matrix(poses[:, :3, :3]))
 
-    def pose_at(self, stamp: float) -> Optional[np.ndarray]:
+    def pose_at(self, stamp: float) -> np.ndarray | None:
         """World pose at `stamp`, or None if no ground-truth sample is close enough."""
         if stamp < self.t[0] or stamp > self.t[-1]:
             return None
@@ -46,7 +47,7 @@ class GroundTruth:
         T[:3, :3] = self.slerp(stamp).as_matrix()
         return T
 
-    def relative(self, stamp_target: float, stamp_source: float) -> Optional[np.ndarray]:
+    def relative(self, stamp_target: float, stamp_source: float) -> np.ndarray | None:
         """Ground-truth transform mapping source-scan points into the target-scan frame."""
         T_t, T_s = self.pose_at(stamp_target), self.pose_at(stamp_source)
         if T_t is None or T_s is None:
@@ -84,6 +85,7 @@ def kitti_segments(gt_poses, est_poses, lengths=KITTI_LENGTHS, step=KITTI_STEP) 
 
 
 def tum_line(stamp: float, T: np.ndarray) -> str:
+    """Format a 4x4 pose matrix as one TUM trajectory line."""
     qx, qy, qz, qw = Rotation.from_matrix(T[:3, :3]).as_quat()
     x, y, z = T[:3, 3]
     return f"{stamp:.9f} {x:.9f} {y:.9f} {z:.9f} {qx:.9f} {qy:.9f} {qz:.9f} {qw:.9f}\n"
@@ -115,7 +117,7 @@ def chain_stamps(chain) -> list:
     return [chain[0][0]] + [stamp_source for _, stamp_source, _ in chain]
 
 
-def chain_poses(chain, start: Optional[np.ndarray] = None) -> list:
+def chain_poses(chain, start: np.ndarray | None = None) -> list:
     """Chained poses of a chain, P_{k+1} = P_k T_k, from `start` (identity by default)."""
     poses = [np.eye(4) if start is None else start]
     for _, _, T in chain:
@@ -155,6 +157,12 @@ def score_relative_poses(path: str, gt: GroundTruth) -> dict:
             re.append(e_r)
         segments.append(kitti_segments([gt.pose_at(t) for t in chain_stamps(piece)], chain_poses(piece)))
     seg = np.concatenate(segments) if segments else np.zeros((0, 3))
-    return {"te": np.array(te), "re": np.array(re), "skipped": skipped, "chains": len(pieces), "segments": seg,
-            "t_rel": 100 * seg[:, 1].mean() if len(seg) else None,
-            "r_rel": seg[:, 2].mean() if len(seg) else None}
+    return {
+        "te": np.array(te),
+        "re": np.array(re),
+        "skipped": skipped,
+        "chains": len(pieces),
+        "segments": seg,
+        "t_rel": 100 * seg[:, 1].mean() if len(seg) else None,
+        "r_rel": seg[:, 2].mean() if len(seg) else None,
+    }

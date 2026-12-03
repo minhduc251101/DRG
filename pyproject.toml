@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drg"
+version = "1.0.0"
+description = "DRG (Doppler-RCS Gated registration): training-free scan-to-scan registration of consecutive 4D radar scans (ACRA 2026)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9,<3.12"
+dependencies = [
+    # Open3D 0.18.0 is the version used for the paper; the estimates were verified against it.
+    # Other Open3D versions may draw different RANSAC samples and were not tested.
+    "open3d==0.18.0",
+    "numpy>=1.20",
+    "scipy>=1.6",
+    "pyyaml",
+    # evaluation and tutorial
+    "evo>=1.20",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+notebook = ["notebook"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "pylint",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501", "B905"]
+
+[tool.pylint.main]
+source-roots = ["src"]
+
+[tool.pylint.format]
+max-line-length = 110
+
+[tool.pylint.basic]
+good-names = [
+    "i", "j", "k", "n", "m", "p", "r", "t", "v", "w", "x", "y", "z",
+    "a", "b", "c", "d", "e", "f", "s", "l",
+    "T", "R", "A", "B", "H", "U", "V", "Vt", "L", "E", "P",
+    "T0", "T_new", "T_gt", "T_est", "T_err", "T_t", "T_s", "P_k",
+    "T_world_sensor", "T_world_source", "ap", "gt", "dt", "dr", "de", "rr", "re",
+]
+
+[tool.pylint.typecheck]
+ignored-modules = ["rospy", "tf2_ros", "nav_msgs", "sensor_msgs", "geometry_msgs"]

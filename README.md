@@ -151,14 +151,14 @@ notebook covers:
 - **The whole window**: 30 pairs, checked against the paper's estimates (they agree to ~1e-10 m)
 
 ```bash
-pip3 install -r requirements.txt notebook
-cd example && jupyter notebook example.ipynb
+uv sync --extra notebook
+cd example && uv run jupyter notebook example.ipynb
 ```
 
 The same check from the command line (about 1 min):
 
 ```bash
-python3 scripts/reproduce_windowed_sets.py --datasets example/datasets.yaml --sets loop3_set4_5692
+uv run python scripts/reproduce_windowed_sets.py --datasets example/datasets.yaml --sets loop3_set4_5692
 # 30 pairs compared with the paper: ... max |dT| = 3.10e-11   loop3  30  0.0440  0.133   PASSED
 ```
 
@@ -205,8 +205,14 @@ cd ~/catkin_ws && catkin_make        # or: catkin build drg
 source devel/setup.bash
 ```
 
-Without ROS, step 2 is enough: the library, the scripts and the notebook run from the repository
-folder (or `pip3 install -e .` installs the `drg` package).
+Without ROS, [uv](https://docs.astral.sh/uv/) manages Python 3.11 and all dependencies (including `open3d==0.18.0`, `pytest`, `ruff`, and `pylint`) automatically:
+
+```bash
+uv sync
+uv run pytest tests/ -q
+uv run ruff check .
+uv run pylint src/drg
+```
 
 **Python API.**
 

@@ -63,8 +63,10 @@ def main():
         if ok.sum() == 0:
             continue
         jr = rng.integers(0, len(tgt), ok.sum())
-        d_rcs.append(np.abs(src[ok, 3] - tgt[j[ok], 3])); d_e.append(np.abs(es[ok] - et[j[ok]]))
-        r_rcs.append(np.abs(src[ok, 3] - tgt[jr, 3])); r_e.append(np.abs(es[ok] - et[jr]))
+        d_rcs.append(np.abs(src[ok, 3] - tgt[j[ok], 3]))
+        d_e.append(np.abs(es[ok] - et[j[ok]]))
+        r_rcs.append(np.abs(src[ok, 3] - tgt[jr, 3]))
+        r_e.append(np.abs(es[ok] - et[jr]))
         used += 1
     if not used:
         sys.exit("no pair with ground truth and enough returns")
@@ -82,14 +84,15 @@ def main():
                                for tr in (1.0, 2.0, 3.0)))
     if a.json:
         import json
-        json.dump({"dump": a.dump, "gt": a.gt, "params": a.params, "pairs": used, "true_matches": int(len(dr)),
-                   "tau_rcs": p.tau_rcs, "tau_residual": p.tau_residual,
-                   "identical_rcs": float(np.mean(dr == 0)), "median_abs_drcs": float(np.median(dr)),
-                   "median_abs_de": float(np.median(de)), "p90_abs_de": float(np.percentile(de, 90)),
-                   "kept_rcs_test": float(np.mean(dr <= p.tau_rcs)), "kept_residual_test": float(np.mean(de <= p.tau_residual)),
-                   "kept_both": float(np.mean((dr <= p.tau_rcs) & (de <= p.tau_residual))),
-                   "random_kept_both": float(np.mean((rr <= p.tau_rcs) & (re <= p.tau_residual))), "grid": grid},
-                  open(a.json, "w"), indent=1)
+        with open(a.json, "w", encoding="utf-8") as f:
+            json.dump({"dump": a.dump, "gt": a.gt, "params": a.params, "pairs": used, "true_matches": len(dr),
+                       "tau_rcs": p.tau_rcs, "tau_residual": p.tau_residual,
+                       "identical_rcs": float(np.mean(dr == 0)), "median_abs_drcs": float(np.median(dr)),
+                       "median_abs_de": float(np.median(de)), "p90_abs_de": float(np.percentile(de, 90)),
+                       "kept_rcs_test": float(np.mean(dr <= p.tau_rcs)), "kept_residual_test": float(np.mean(de <= p.tau_residual)),
+                       "kept_both": float(np.mean((dr <= p.tau_rcs) & (de <= p.tau_residual))),
+                       "random_kept_both": float(np.mean((rr <= p.tau_rcs) & (re <= p.tau_residual))), "grid": grid},
+                      f, indent=1)
 
 
 if __name__ == "__main__":

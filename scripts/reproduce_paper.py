@@ -118,9 +118,9 @@ def main():
         sequence = DumpSequence(dump)                      # folders with a point cloud, listed once
         frames = sequence.indices()
 
-        def task(task_name, pairs):
-            needed = {k for pair in pairs for k in pair if k in sequence}
-            return (task_name, dump, stats, pairs, {k: sequence.frames[k] for k in needed})
+        def task(task_name, pairs, seq=sequence, d=dump, st=stats):
+            needed = {k for pair in pairs for k in pair if k in seq}
+            return (task_name, d, st, pairs, {k: seq.frames[k] for k in needed})
 
         consecutive = [(k, k + 1) for k in range(frames[0], frames[-1])]
         across = [(a, b) for a, b in zip(frames[:-1], frames[1:]) if b != a + 1]
@@ -147,13 +147,13 @@ def main():
                   flush=True)
 
     for name in names:
-        lines = [l for first in sorted(results.get(name, {})) for l in results[name][first]]
+        lines = [line for first in sorted(results.get(name, {})) for line in results[name][first]]
         path = os.path.join(out_dir, f"{name}.txt")
         write(path, [f"DRG per-pair estimates on {name}: every consecutive scan pair of the dump ({len(lines)} pairs)",
                      "written by scripts/reproduce_paper.py"], lines)
         if info[name]["across"]:
-            extra = [l for first in sorted(results[f"{name}_across_missing_scans"])
-                     for l in results[f"{name}_across_missing_scans"][first]]
+            extra = [line for first in sorted(results[f"{name}_across_missing_scans"])
+                     for line in results[f"{name}_across_missing_scans"][first]]
             write(os.path.join(out_dir, f"{name}_across_missing_scans.txt"),
                   [f"DRG estimates of the pairs that span the scans of the {name} dump without a point cloud",
                    "used only to chain the whole-run trajectory; the paper does not score them"], extra)
@@ -170,7 +170,8 @@ def score_table(names, datasets, base, out_dir):
         released = os.path.join(REPO, "results", "relative_poses", f"{name}.txt")
         same = os.path.exists(released) and os.path.samefile(path, released)
         n_common, diff = max_difference(path, released) if os.path.exists(released) and not same else (0, None)
-        n_pairs = sum(1 for line in open(path) if not line.startswith("#"))
+        with open(path, encoding="utf-8") as f:
+            n_pairs = sum(1 for line in f if not line.startswith("#"))
         rows.append((name, n_pairs, score, n_common, diff, same))
 
     print(f"\n{'sequence':10s}{'pairs':>7s}{'scored':>8s}{'mean TE':>9s}{'med TE':>8s}{'mean RE':>9s}{'med RE':>8s}"
